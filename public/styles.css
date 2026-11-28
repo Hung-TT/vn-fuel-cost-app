@@ -353,14 +353,14 @@ button:focus-visible {
 
 .grid-main {
   display: grid;
-  grid-template-columns: 1.02fr 1.18fr;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.18fr);
   gap: 1.25rem;
   align-items: start;
 }
 
 .grid-bottom {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 1.25rem;
   margin-top: 1.25rem;
   align-items: start;
@@ -373,10 +373,13 @@ button:focus-visible {
   border-radius: var(--radius);
   padding: 1.25rem;
   box-shadow: var(--shadow);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .card__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
@@ -541,15 +544,17 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
+  min-width: 0;
 }
 
 .form-row {
   display: grid;
   gap: 0.85rem;
+  min-width: 0;
 }
 
 .form-row--2 {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
 .field {
@@ -1014,7 +1019,7 @@ button:focus-visible {
 
   .grid-main,
   .grid-bottom {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     margin-top: 0;
     gap: 0;
   }
@@ -1190,11 +1195,13 @@ button:focus-visible {
   }
 
   .form-row--2 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .preset-chips {
     flex-wrap: nowrap;
+    max-width: 100%;
+    min-width: 0;
     overflow-x: auto;
     padding-bottom: 0.35rem;
     margin-bottom: 0.75rem;
