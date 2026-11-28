@@ -16,6 +16,8 @@ describe('normalizeVnText & findBuiltInLocation', () => {
     assert.equal(normalizeVnText('Đà Nẵng'), 'da nang');
     assert.equal(findBuiltInLocation('ha noi')?.name, 'Hà Nội');
     assert.equal(findBuiltInLocation('sai gon')?.name, 'TP. Hồ Chí Minh');
+    assert.equal(findBuiltInLocation('thành phố Hồ Chí Minh')?.name, 'TP. Hồ Chí Minh');
+    assert.equal(findBuiltInLocation('thành phố Hải Phòng')?.name, 'Hải Phòng');
     assert.equal(findBuiltInLocation('Đà Lạt')?.name, 'Đà Lạt (Lâm Đồng)');
     assert.equal(findBuiltInLocation('vung tau')?.name, 'Vũng Tàu (Bà Rịa - Vũng Tàu)');
   });

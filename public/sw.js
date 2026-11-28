@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'xang-viet-v6';
+const CACHE_VERSION = 'xang-viet-v7';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -36,50 +36,23 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Always prefer fresh data for API calls and live prices.json snapshot.
-  if (url.pathname.includes('/api/') || url.pathname.endsWith('/prices.json')) {
-    event.respondWith(
-      fetch(request)
-        .then((res) => {
-          if (res.ok && url.pathname.endsWith('/prices.json')) {
-            const copy = res.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match(request))
-    );
+  // Always prefer fresh network response for API calls.
+  if (url.pathname.includes('/api/')) {
+    event.respondWith(fetch(request));
     return;
   }
 
-  // Network-first for HTML navigation, stale-while-revalidate for static shell assets.
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put('./index.html', copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
-    );
-    return;
-  }
-
+  // Network-first for HTML, JS, CSS, and prices.json so updates apply immediately while keeping offline fallback.
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const networkFetch = fetch(request)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_VERSION).then((cache) => cache.put(request, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || networkFetch;
-    })
+    fetch(request)
+      .then((res) => {
+        if (res.ok) {
+          const copy = res.clone();
+          const cacheKey = request.mode === 'navigate' ? './index.html' : request;
+          caches.open(CACHE_VERSION).then((cache) => cache.put(cacheKey, copy));
+        }
+        return res;
+      })
+      .catch(() => caches.match(request.mode === 'navigate' ? './index.html' : request))
   );
 });

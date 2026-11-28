@@ -5,7 +5,12 @@
 
 export const VIETNAM_LOCATIONS = [
   { name: 'Hà Nội', lat: 21.0285, lng: 105.8542, aliases: ['hn', 'thu do ha noi', 'ha noi'] },
-  { name: 'TP. Hồ Chí Minh', lat: 10.7769, lng: 106.7009, aliases: ['hcm', 'tphcm', 'tp hcm', 'sai gon', 'saigon', 'sg'] },
+  {
+    name: 'TP. Hồ Chí Minh',
+    lat: 10.7769,
+    lng: 106.7009,
+    aliases: ['hcm', 'tphcm', 'tp hcm', 'ho chi minh', 'thanh pho ho chi minh', 'sai gon', 'saigon', 'sg']
+  },
   { name: 'Hải Phòng', lat: 20.8449, lng: 106.6881, aliases: ['hp', 'hai phong'] },
   { name: 'Đà Nẵng', lat: 16.0544, lng: 108.2022, aliases: ['dn', 'da nang'] },
   { name: 'Cần Thơ', lat: 10.0452, lng: 105.7469, aliases: ['ct', 'can tho'] },

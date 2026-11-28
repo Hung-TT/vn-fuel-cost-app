@@ -44,25 +44,33 @@ export function normalizeVnText(text) {
 export function findBuiltInLocation(query, { allowFuzzy = false } = {}) {
   const norm = normalizeVnText(query);
   if (!norm) return null;
+  const stripped = norm.replace(/^(?:thanh pho|tp|tinh)\s+/, '').trim();
+  const candidates = stripped && stripped !== norm ? [norm, stripped] : [norm];
 
-  for (const loc of VIETNAM_LOCATIONS) {
-    if (normalizeVnText(loc.name) === norm) {
-      return { name: loc.name, lat: loc.lat, lng: loc.lng, source: 'builtin' };
+  for (const candidate of candidates) {
+    for (const loc of VIETNAM_LOCATIONS) {
+      if (normalizeVnText(loc.name) === candidate) {
+        return { name: loc.name, lat: loc.lat, lng: loc.lng, source: 'builtin' };
+      }
+      if (loc.aliases?.some((alias) => alias === candidate)) {
+        return { name: loc.name, lat: loc.lat, lng: loc.lng, source: 'builtin' };
+      }
     }
-    if (loc.aliases?.some((alias) => alias === norm)) {
-      return { name: loc.name, lat: loc.lat, lng: loc.lng, source: 'builtin' };
-    }
-  }
 
-  for (const loc of VIETNAM_LOCATIONS) {
-    const locNorm = normalizeVnText(loc.name);
-    if (norm.length >= 4 && locNorm.includes(norm)) {
-      return { name: loc.name, lat: loc.lat, lng: loc.lng, source: 'builtin' };
+    for (const loc of VIETNAM_LOCATIONS) {
+      const locNorm = normalizeVnText(loc.name);
+      if (candidate.length >= 4 && locNorm.includes(candidate)) {
+        return { name: loc.name, lat: loc.lat, lng: loc.lng, source: 'builtin' };
+      }
     }
   }
 
   if (allowFuzzy) {
     for (const loc of VIETNAM_LOCATIONS) {
+      const locNorm = normalizeVnText(loc.name);
+      if (locNorm.length >= 4 && norm.includes(locNorm)) {
+        return { name: loc.name, lat: loc.lat, lng: loc.lng, source: 'builtin' };
+      }
       if (loc.aliases?.some((alias) => alias.length >= 4 && norm.includes(alias))) {
         return { name: loc.name, lat: loc.lat, lng: loc.lng, source: 'builtin' };
       }
@@ -257,20 +265,23 @@ export async function calculateRouteDistance(
           };
         }
 
-        // Direct OSRM path crossed Laos/Cambodia; re-route strictly inside Vietnam.
-        const candidates = [];
-        for (const corridor of DOMESTIC_CORRIDORS) {
-          const midpoints = buildDomesticWaypointList(origin, destination, corridor.waypoints);
-          if (midpoints.length === 0) continue;
-          try {
-            const domestic = await queryOsrmPoints([origin, ...midpoints, destination], fetchImpl, timeoutMs);
-            if (domestic && !routeLeavesVietnamCorridor(domestic.coordinates)) {
-              candidates.push(domestic);
+        // Direct OSRM path crossed Laos/Cambodia; re-route strictly inside Vietnam in parallel.
+        const corridorResults = await Promise.all(
+          DOMESTIC_CORRIDORS.map(async (corridor) => {
+            const midpoints = buildDomesticWaypointList(origin, destination, corridor.waypoints);
+            if (midpoints.length === 0) return null;
+            try {
+              const domestic = await queryOsrmPoints([origin, ...midpoints, destination], fetchImpl, timeoutMs);
+              if (domestic && !routeLeavesVietnamCorridor(domestic.coordinates)) {
+                return domestic;
+              }
+            } catch {
+              return null;
             }
-          } catch {
-            // Ignore failed single corridor attempt and check remaining corridor.
-          }
-        }
+            return null;
+          })
+        );
+        const candidates = corridorResults.filter(Boolean);
 
         if (candidates.length > 0) {
           candidates.sort((a, b) => a.distanceKm - b.distanceKm);
