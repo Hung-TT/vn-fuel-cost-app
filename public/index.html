@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f4c81" />
+  <meta name="description" content="Tra cứu giá xăng dầu Việt Nam (Vùng 1 & Vùng 2 theo Petrolimex) và tính chi phí di chuyển theo km cho xe máy, ô tô." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Xăng Việt" />
+  <title>Xăng Việt — Giá xăng dầu &amp; Tính chi phí theo km</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar__inner">
+      <div class="topbar__brand-row">
+        <div class="brand">
+          <div class="brand__logo" aria-hidden="true">⛽</div>
+          <div>
+            <h1 class="brand__title">Xăng Việt</h1>
+            <p class="brand__subtitle">Giá xăng dầu VN &amp; Tính chi phí theo km</p>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn--install hidden" id="installAppBtn" aria-label="Cài ứng dụng lên điện thoại hoặc máy tính">
+          <span>📲</span>
+          <span>Cài App</span>
+        </button>
+      </div>
+
+      <div class="topbar__controls">
+        <div class="control-inline control-inline--grow">
+          <label for="provinceSelect">Tỉnh/Thành</label>
+          <select id="provinceSelect" aria-label="Chọn tỉnh thành"></select>
+        </div>
+
+        <div class="segmented" role="group" aria-label="Chọn vùng giá">
+          <button type="button" class="segmented__btn active" data-zone="1" id="zoneBtn1">Vùng 1</button>
+          <button type="button" class="segmented__btn" data-zone="2" id="zoneBtn2">Vùng 2</button>
+        </div>
+
+        <button type="button" class="btn btn--primary" id="refreshBtn" aria-label="Cập nhật bảng giá">
+          <span id="refreshIcon" aria-hidden="true">↻</span>
+          <span class="btn__label-full">Cập nhật giá</span>
+          <span class="btn__label-short">Cập nhật</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="status-bar" aria-live="polite">
+      <div class="status-bar__left">
+        <span class="badge" id="sourceStatusBadge">Đang tải...</span>
+        <span class="status-bar__meta" id="effectiveLabel">Đang đồng bộ bảng giá Petrolimex...</span>
+      </div>
+      <div class="status-bar__right" id="fetchedAtLabel"></div>
+    </section>
+
+    <div id="warningBanner" class="alert alert--warning hidden" role="alert"></div>
+
+    <div class="grid-main">
+      <!-- Bảng giá xăng dầu -->
+      <section class="card tab-panel" data-tab-panel="prices">
+        <div class="card__header">
+          <div>
+            <h2>Bảng giá xăng dầu hôm nay</h2>
+            <p class="card__hint">Nhấn vào một mặt hàng để áp dụng ngay vào máy tính</p>
+          </div>
+          <span class="pill" id="activeZonePill">Vùng 1</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="price-table">
+            <thead>
+              <tr>
+                <th>Mặt hàng</th>
+                <th class="num">Vùng 1</th>
+                <th class="num">Vùng 2</th>
+                <th class="num">Biến động</th>
+              </tr>
+            </thead>
+            <tbody id="priceTableBody">
+              <tr><td colspan="4" class="empty-cell">Đang tải dữ liệu...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Máy tính chi phí theo km -->
+      <section class="card tab-panel is-active" data-tab-panel="calc">
+        <div class="card__header card__header--calc">
+          <div>
+            <h2>Tính chi phí theo km</h2>
+            <p class="card__hint">Hỗ trợ L/100km, km/lít, khứ hồi, cầu đường &amp; chia tiền</p>
+          </div>
+          <button type="button" class="pill pill--btn mobile-only" id="jumpPricesBtn">
+            <span id="activeFuelQuickPill">RON 95-III</span>
+            <span aria-hidden="true">›</span>
+          </button>
+        </div>
+
+        <div class="preset-chips" id="routePresets" aria-label="Tuyến đường gợi ý"></div>
+
+        <form id="calcForm" class="calc-form" novalidate>
+          <div class="form-row form-row--2">
+            <div class="field">
+              <label for="distanceInput">Quãng đường (km)</label>
+              <div class="input-with-addon">
+                <input id="distanceInput" type="number" inputmode="decimal" min="0.1" step="0.1" value="100" required />
+                <span class="addon">km</span>
+              </div>
+            </div>
+
+            <div class="field field--checkbox">
+              <label class="toggle-card" for="roundTripInput">
+                <input id="roundTripInput" type="checkbox" />
+                <span>
+                  <strong>Tính cả khứ hồi (×2)</strong>
+                  <small>Nhân đôi quãng đường đi &amp; về</small>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div class="form-row form-row--2">
+            <div class="field">
+              <label for="vehicleSelect">Loại xe tham khảo</label>
+              <select id="vehicleSelect"></select>
+            </div>
+
+            <div class="field">
+              <label for="consumptionInput">Định mức tiêu thụ</label>
+              <div class="input-group">
+                <input id="consumptionInput" type="number" inputmode="decimal" min="0.1" step="0.1" value="6.3" required />
+                <select id="consumptionModeSelect" aria-label="Đơn vị tiêu thụ">
+                  <option value="l_per_100km">L / 100 km</option>
+                  <option value="km_per_liter">km / lít</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row form-row--2">
+            <div class="field">
+              <label for="fuelSelect">Loại xăng / dầu</label>
+              <select id="fuelSelect"></select>
+            </div>
+
+            <div class="field">
+              <label for="customPriceInput">Ghi đè đơn giá (tuỳ chọn)</label>
+              <div class="input-with-addon">
+                <input id="customPriceInput" type="number" inputmode="numeric" min="1000" step="100" placeholder="Theo bảng giá vùng" />
+                <span class="addon">đ/lít</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row form-row--2">
+            <div class="field">
+              <label for="tollInput">Phí cầu đường / phụ phí</label>
+              <div class="input-with-addon">
+                <input id="tollInput" type="number" inputmode="numeric" min="0" step="1000" value="0" />
+                <span class="addon">VNĐ</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="passengersInput">Số người đi cùng</label>
+              <div class="input-with-addon">
+                <input id="passengersInput" type="number" inputmode="numeric" min="1" step="1" value="1" />
+                <span class="addon">người</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="calcError" class="alert alert--error hidden" role="alert"></div>
+        </form>
+
+        <div class="result-panel" id="resultPanel">
+          <div class="result-hero">
+            <div>
+              <span class="result-hero__label">Tổng chi phí dự kiến</span>
+              <div class="result-hero__value" id="totalCostValue">0 đ</div>
+            </div>
+            <div class="result-hero__right">
+              <div class="result-hero__sub" id="priceSourceNote">—</div>
+              <div class="result-hero__breakdown hidden" id="costBreakdownNote"></div>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <span class="kpi__label">Chi phí / km</span>
+              <strong class="kpi__value" id="costPerKmValue">0 đ/km</strong>
+            </div>
+            <div class="kpi">
+              <span class="kpi__label">Lượng nhiên liệu</span>
+              <strong class="kpi__value" id="litersValue">0 lít</strong>
+            </div>
+            <div class="kpi">
+              <span class="kpi__label">Tổng quãng đường</span>
+              <strong class="kpi__value" id="totalDistanceValue">0 km</strong>
+            </div>
+            <div class="kpi">
+              <span class="kpi__label">Bình quân / người</span>
+              <strong class="kpi__value" id="costPerPersonValue">0 đ</strong>
+            </div>
+          </div>
+
+          <div class="save-trip-bar">
+            <input id="tripLabelInput" type="text" maxlength="100" placeholder="Đặt tên lộ trình (vd: Hà Nội – Hải Phòng)" />
+            <div class="save-trip-actions">
+              <button type="button" class="btn btn--secondary" id="saveTripBtn">Lưu lộ trình</button>
+              <button type="button" class="btn btn--outline" id="shareResultBtn" title="Sao chép hoặc chia sẻ kết quả">Chia sẻ</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid-bottom">
+      <!-- So sánh phương tiện -->
+      <section class="card tab-panel" data-tab-panel="compare">
+        <div class="card__header">
+          <div>
+            <h2>So sánh chi phí theo phương tiện</h2>
+            <p class="card__hint" id="comparisonHint">Ước tính tiền nhiên liệu cho cùng quãng đường hiện tại</p>
+          </div>
+        </div>
+        <div id="comparisonList" class="comparison-list"></div>
+      </section>
+
+      <!-- Lịch sử chuyến đi -->
+      <section class="card tab-panel" data-tab-panel="trips">
+        <div class="card__header">
+          <div>
+            <h2>Lịch sử lộ trình đã lưu</h2>
+            <p class="card__hint">Nhấn &ldquo;Nạp lại&rdquo; để tính lại theo giá xăng mới nhất</p>
+          </div>
+        </div>
+        <div id="tripHistoryList" class="trip-list">
+          <p class="empty-state">Chưa có lộ trình nào được lưu.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <span>Xăng Việt — Dữ liệu giá bán lẻ tham khảo theo công bố Petrolimex (Vùng 1 &amp; Vùng 2)</span>
+      <span id="runtimeModeNote">Chế độ tự động • Hỗ trợ cài đặt PWA trên điện thoại</span>
+    </div>
+  </footer>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav" aria-label="Điều hướng nhanh trên điện thoại">
+    <button type="button" class="mobile-nav__btn is-active" data-tab-target="calc">
+      <span class="mobile-nav__icon" aria-hidden="true">🧮</span>
+      <span class="mobile-nav__label">Tính tiền</span>
+    </button>
+    <button type="button" class="mobile-nav__btn" data-tab-target="prices">
+      <span class="mobile-nav__icon" aria-hidden="true">⛽</span>
+      <span class="mobile-nav__label">Bảng giá</span>
+    </button>
+    <button type="button" class="mobile-nav__btn" data-tab-target="compare">
+      <span class="mobile-nav__icon" aria-hidden="true">🚗</span>
+      <span class="mobile-nav__label">So sánh</span>
+    </button>
+    <button type="button" class="mobile-nav__btn" data-tab-target="trips">
+      <span class="mobile-nav__icon" aria-hidden="true">🗂️</span>
+      <span class="mobile-nav__label">Đã lưu <span class="mobile-nav__count hidden" id="savedTripsBadge">0</span></span>
+    </button>
+  </nav>
+
+  <!-- Install App Modal -->
+  <div class="modal-backdrop hidden" id="installModal" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="modal-card">
+      <div class="modal-card__head">
+        <h3 id="installModalTitle">Cài Xăng Việt lên điện thoại</h3>
+        <button type="button" class="btn btn--ghost" id="closeInstallModalBtn" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-card__body" id="installModalBody">
+        <div class="install-step-group">
+          <h4>iPhone / iPad (Safari)</h4>
+          <ol>
+            <li>Mở trang web này bằng trình duyệt <strong>Safari</strong>.</li>
+            <li>Nhấn biểu tượng <strong>Chia sẻ</strong> (hình vuông có mũi tên hướng lên) ở thanh dưới cùng.</li>
+            <li>Cuộn xuống và chọn <strong>&ldquo;Thêm vào MH chính&rdquo; (Add to Home Screen)</strong> → nhấn <strong>Thêm</strong>.</li>
+          </ol>
+        </div>
+        <div class="install-step-group">
+          <h4>Android (Chrome / Edge)</h4>
+          <ol>
+            <li>Mở bằng trình duyệt <strong>Chrome</strong> hoặc <strong>Edge</strong>.</li>
+            <li>Nhấn nút <strong>⋮</strong> (góc trên bên phải) → chọn <strong>&ldquo;Cài đặt ứng dụng&rdquo;</strong> hoặc <strong>&ldquo;Thêm vào màn hình chính&rdquo;</strong>.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

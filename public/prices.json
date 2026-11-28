@@ -1,0 +1,74 @@
+{
+  "source": "giaxanghomnay.com (theo Petrolimex)",
+  "effectiveLabel": "Kỳ điều hành ngày 26/11/2026",
+  "items": [
+    {
+      "id": "ron95-v",
+      "name": "Xăng E10 RON 95-V",
+      "shortName": "RON 95-V",
+      "category": "gasoline",
+      "unit": "VNĐ/lít",
+      "zone1Price": 21050,
+      "zone2Price": 21470,
+      "changeCurrent": 0,
+      "changePrevious": -50
+    },
+    {
+      "id": "ron95-iii",
+      "name": "Xăng E10 RON 95-III",
+      "shortName": "RON 95-III",
+      "category": "gasoline",
+      "unit": "VNĐ/lít",
+      "zone1Price": 19050,
+      "zone2Price": 19430,
+      "changeCurrent": 0,
+      "changePrevious": -50
+    },
+    {
+      "id": "e5-ron92",
+      "name": "Xăng E5 RON 92-II",
+      "shortName": "E5 RON 92",
+      "category": "gasoline",
+      "unit": "VNĐ/lít",
+      "zone1Price": 18390,
+      "zone2Price": 18750,
+      "changeCurrent": 0,
+      "changePrevious": -180
+    },
+    {
+      "id": "do-0001s",
+      "name": "Dầu DO 0,001S-V",
+      "shortName": "DO 0,001S",
+      "category": "diesel",
+      "unit": "VNĐ/lít",
+      "zone1Price": 27060,
+      "zone2Price": 27600,
+      "changeCurrent": 0,
+      "changePrevious": -1080
+    },
+    {
+      "id": "do-005s",
+      "name": "Dầu DO 0,05S-II",
+      "shortName": "DO 0,05S",
+      "category": "diesel",
+      "unit": "VNĐ/lít",
+      "zone1Price": 24960,
+      "zone2Price": 25450,
+      "changeCurrent": 0,
+      "changePrevious": -1380
+    },
+    {
+      "id": "kerosene",
+      "name": "Dầu hỏa 2-K",
+      "shortName": "Dầu hỏa",
+      "category": "kerosene",
+      "unit": "VNĐ/lít",
+      "zone1Price": 24290,
+      "zone2Price": 24770,
+      "changeCurrent": 0,
+      "changePrevious": -1560
+    }
+  ],
+  "status": "live",
+  "fetchedAt": "2026-11-28T02:38:11.590Z"
+}

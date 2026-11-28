@@ -1,0 +1,24 @@
+{
+  "name": "vn-fuel-cost-app",
+  "version": "1.0.0",
+  "description": "Ứng dụng cập nhật giá xăng dầu Việt Nam và tính chi phí xăng dầu theo km (xây dựng theo quy trình GitHub Spec Kit)",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test tests/unit/*.test.js tests/integration/*.test.js",
+    "update-prices": "node scripts/update-prices.mjs",
+    "generate-icons": "node scripts/generate-icons.mjs"
+  },
+  "keywords": [
+    "vietnam",
+    "fuel-price",
+    "petrolimex",
+    "calculator",
+    "spec-kit"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

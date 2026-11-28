@@ -1,0 +1,6 @@
+{
+  "integration": "agy",
+  "name": "Antigravity",
+  "skills_dir": ".agents/skills",
+  "source": "https://github.com/github/spec-kit"
+}

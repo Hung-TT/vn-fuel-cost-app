@@ -1,0 +1,62 @@
+openapi: 3.0.3
+info:
+  title: VN Fuel Cost Tracker API
+  version: 1.0.0
+  description: API cập nhật giá xăng dầu Việt Nam và tính chi phí di chuyển theo km.
+paths:
+  /api/health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Service healthy
+  /api/fuel-prices:
+    get:
+      summary: Lấy bảng giá xăng dầu Việt Nam mới nhất
+      parameters:
+        - name: refresh
+          in: query
+          schema:
+            type: boolean
+          description: Bỏ qua cache để lấy dữ liệu mới nhất từ nguồn trực tuyến
+      responses:
+        '200':
+          description: Bảng giá xăng dầu theo Vùng 1 và Vùng 2
+  /api/metadata:
+    get:
+      summary: Lấy danh sách 63 tỉnh/thành, định mức xe mẫu và tuyến đường phổ biến
+      responses:
+        '200':
+          description: Metadata cho giao diện tính chi phí
+  /api/calculate:
+    post:
+      summary: Tính chi phí xăng dầu theo km và so sánh phương tiện
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [distanceKm, consumptionValue, consumptionMode]
+      responses:
+        '200':
+          description: Kết quả tính chi phí chi tiết
+        '400':
+          description: Tham số không hợp lệ
+  /api/trips:
+    get:
+      summary: Danh sách lịch sử chuyến đi đã lưu
+      responses:
+        '200':
+          description: Danh sách chuyến đi
+    post:
+      summary: Lưu một chuyến đi vào lịch sử
+      responses:
+        '201':
+          description: Đã lưu thành công
+  /api/trips/{id}:
+    delete:
+      summary: Xóa chuyến đi theo id
+      responses:
+        '200':
+          description: Đã xóa

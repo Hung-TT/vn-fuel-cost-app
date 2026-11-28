@@ -1,0 +1,39 @@
+{
+  "name": "Xăng Việt — Giá xăng dầu & Tính chi phí km",
+  "short_name": "Xăng Việt",
+  "description": "Tra cứu bảng giá bán lẻ xăng dầu Việt Nam (Vùng 1 & Vùng 2) và tính chi phí di chuyển theo km.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0f4c81",
+  "background_color": "#f3f6fa",
+  "categories": ["utilities", "finance", "navigation"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

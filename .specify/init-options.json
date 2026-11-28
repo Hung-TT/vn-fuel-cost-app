@@ -1,0 +1,5 @@
+{
+  "integration": "agy",
+  "script": "ps",
+  "feature_numbering": "sequential"
+}
