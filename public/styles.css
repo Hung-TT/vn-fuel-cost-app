@@ -27,6 +27,7 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
@@ -36,6 +37,7 @@ body {
   color: var(--text);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 
 .container {
@@ -554,6 +556,7 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+  min-width: 0;
 }
 
 .field label {
@@ -565,6 +568,8 @@ button:focus-visible {
 .field input,
 .field select {
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: 44px;
   padding: 0.56rem 0.75rem;
   border: 1px solid #cbd5e1;
@@ -574,6 +579,7 @@ button:focus-visible {
   color: var(--text);
   outline: none;
   transition: border-color 0.15s ease;
+  text-overflow: ellipsis;
 }
 
 .field input:focus,
@@ -775,6 +781,63 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 0.32rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 10px;
+  transition: background 0.15s ease;
+}
+
+.comp-item.is-current {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+}
+
+.comp-item.is-current .comp-item__name {
+  color: var(--primary);
+}
+
+.comp-item.is-current .comp-bar-fill {
+  background: linear-gradient(90deg, #10b981, #059669);
+}
+
+/* Mobile Live Summary Strip */
+.mobile-live-summary {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.72rem 0.9rem;
+  margin-bottom: 0.85rem;
+  border-radius: 12px;
+  border: 1px solid #bae6fd;
+  background: linear-gradient(135deg, #eff6ff 0%, #ecfdf5 100%);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.mobile-live-summary__label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.mobile-live-summary__value {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.mobile-live-summary__meta {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #047857;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .comp-item__top {
@@ -1038,23 +1101,24 @@ button:focus-visible {
 /* Small screens & phones (< 768px) */
 @media (max-width: 767px) {
   .container {
-    width: calc(100% - 1.25rem);
+    width: calc(100% - 1rem);
   }
 
   .topbar {
+    position: static;
     padding: calc(0.65rem + var(--safe-top)) 0 0.7rem;
   }
 
   .topbar__inner {
     flex-direction: column;
     align-items: stretch;
-    gap: 0.65rem;
+    gap: 0.6rem;
   }
 
   .brand__logo {
-    width: 38px;
-    height: 38px;
-    font-size: 1.25rem;
+    width: 36px;
+    height: 36px;
+    font-size: 1.2rem;
   }
 
   .brand__title {
@@ -1062,17 +1126,18 @@ button:focus-visible {
   }
 
   .brand__subtitle {
-    font-size: 0.76rem;
+    font-size: 0.75rem;
   }
 
   .topbar__controls {
     display: grid;
-    grid-template-columns: 1fr auto auto;
-    gap: 0.45rem;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0.4rem;
   }
 
   .control-inline {
-    padding: 0.3rem 0.5rem;
+    padding: 0.25rem 0.5rem;
+    min-width: 0;
   }
 
   .control-inline label {
@@ -1082,12 +1147,12 @@ button:focus-visible {
   .control-inline select {
     width: 100%;
     max-width: none;
-    font-size: 0.86rem;
+    font-size: 0.85rem;
   }
 
   .segmented__btn {
-    padding: 0.36rem 0.56rem;
-    font-size: 0.8rem;
+    padding: 0.36rem 0.52rem;
+    font-size: 0.78rem;
   }
 
   .btn__label-full {
@@ -1099,12 +1164,22 @@ button:focus-visible {
   }
 
   #refreshBtn {
-    padding: 0.45rem 0.7rem;
+    padding: 0.45rem 0.65rem;
+    font-size: 0.82rem;
+  }
+
+  .status-bar {
+    font-size: 0.78rem;
+    margin-bottom: 0.75rem;
   }
 
   .card {
-    padding: 1rem;
+    padding: 0.95rem;
     border-radius: 12px;
+  }
+
+  .card__header {
+    margin-bottom: 0.75rem;
   }
 
   /* Prevent iOS Safari zoom on input focus */
@@ -1153,14 +1228,76 @@ button:focus-visible {
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
+}
 
-  .price-table {
-    font-size: 0.84rem;
+/* Compact 2-row mobile cards for fuel price table on narrow phones */
+@media (max-width: 560px) {
+  .price-table thead {
+    display: none;
   }
 
-  .price-table th,
+  .price-table,
+  .price-table tbody {
+    display: block;
+    width: 100%;
+  }
+
+  .price-table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "name delta"
+      "z1 z2";
+    gap: 0.35rem 0.6rem;
+    padding: 0.75rem 0.7rem;
+    margin-bottom: 0.55rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface-subtle);
+  }
+
+  .price-table tbody tr.selected {
+    background: #eff6ff;
+    border-color: #93c5fd;
+  }
+
   .price-table td {
-    padding: 0.65rem 0.38rem;
+    padding: 0;
+    border: none;
+  }
+
+  .price-table td:nth-child(1) {
+    grid-area: name;
+  }
+
+  .price-table td:nth-child(4) {
+    grid-area: delta;
+    text-align: right;
+    align-self: start;
+  }
+
+  .price-table td:nth-child(2) {
+    grid-area: z1;
+    text-align: left;
+    font-size: 0.88rem;
+  }
+
+  .price-table td:nth-child(3) {
+    grid-area: z2;
+    text-align: right;
+    font-size: 0.88rem;
+  }
+
+  .price-table td[data-zone-label]::before {
+    content: attr(data-zone-label) ": ";
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  .price-table td.empty-cell {
+    grid-column: 1 / -1;
+    text-align: center;
   }
 }
 

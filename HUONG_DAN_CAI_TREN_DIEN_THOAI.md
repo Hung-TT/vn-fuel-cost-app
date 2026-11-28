@@ -53,7 +53,7 @@ Hỗ trợ tốt nhất trên **Google Chrome**, **Microsoft Edge** hoặc **Sam
 - **Điều hướng 4 tab ở thanh dưới cùng**:
   - **Tính tiền**: Nhập quãng đường, chọn xe/định mức, bật khứ hồi ×2, phí cầu đường, chia tiền theo số người.
   - **Bảng giá**: Xem chi tiết giá Petrolimex **Vùng 1 & Vùng 2**; chạm vào 1 dòng xăng/dầu để áp dụng ngay vào máy tính.
-  - **So sánh**: So sánh chi phí giữa 8 loại xe phổ biến tại Việt Nam (xe máy số, tay ga, ô tô sedan, SUV, bán tải dầu...).
+  - **So sánh**: So sánh chi phí giữa 9 loại xe phổ biến tại Việt Nam (xe máy số, tay ga, ô tô sedan, SUV, bán tải dầu, xe du lịch 16 chỗ Ford Transit...).
   - **Đã lưu**: Lưu và nạp lại các lộ trình hay đi (dữ liệu được lưu riêng tư ngay trên thiết bị của bạn).
 - **Tự nhớ cài đặt**: Tỉnh/thành, Vùng giá, loại xe và định mức tiêu thụ được tự động ghi nhớ cho lần mở tiếp theo.
 - **Chia sẻ nhanh qua Zalo / Messenger**: Sau khi tính, nhấn nút **Chia sẻ** để gửi bảng tóm tắt chi phí cho bạn bè đi chung xe.

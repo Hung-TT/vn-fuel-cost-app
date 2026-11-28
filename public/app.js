@@ -63,6 +63,10 @@ const els = {
   litersValue: document.getElementById('litersValue'),
   totalDistanceValue: document.getElementById('totalDistanceValue'),
   costPerPersonValue: document.getElementById('costPerPersonValue'),
+  mobileLiveSummaryBtn: document.getElementById('mobileLiveSummaryBtn'),
+  mobileLiveTotalValue: document.getElementById('mobileLiveTotalValue'),
+  mobileLiveMetaValue: document.getElementById('mobileLiveMetaValue'),
+  resultPanel: document.getElementById('resultPanel'),
   tripLabelInput: document.getElementById('tripLabelInput'),
   saveTripBtn: document.getElementById('saveTripBtn'),
   shareResultBtn: document.getElementById('shareResultBtn'),
@@ -240,8 +244,8 @@ function renderPriceTable() {
             <span class="fuel-name">${escapeHtml(item.name)}</span>
             <span class="fuel-cat">${escapeHtml(categoryLabel(item.category))}</span>
           </td>
-          <td class="num ${z1Class}">${vndFormatter.format(item.zone1Price)} đ</td>
-          <td class="num ${z2Class}">${vndFormatter.format(item.zone2Price)} đ</td>
+          <td class="num ${z1Class}" data-zone-label="Vùng 1">${vndFormatter.format(item.zone1Price)} đ</td>
+          <td class="num ${z2Class}" data-zone-label="Vùng 2">${vndFormatter.format(item.zone2Price)} đ</td>
           <td class="num">${formatDelta(deltaVal)}</td>
         </tr>
       `;
@@ -316,11 +320,13 @@ function renderComparisons(comparisons, totalDistanceKm) {
   els.comparisonHint.textContent = `Ước tính chi phí nhiên liệu cho ${totalDistanceKm} km (Vùng ${state.zone})`;
   const maxCost = Math.max(...comparisons.map((c) => c.fuelCostVnd), 1);
 
+  const selectedVehicleId = els.vehicleSelect.value;
   els.comparisonList.innerHTML = comparisons
     .map((c) => {
       const widthPct = Math.max(8, Math.round((c.fuelCostVnd / maxCost) * 100));
+      const isCurrent = c.vehicleId === selectedVehicleId;
       return `
-        <div class="comp-item">
+        <div class="comp-item${isCurrent ? ' is-current' : ''}">
           <div class="comp-item__top">
             <span class="comp-item__name">${escapeHtml(c.vehicleName)}</span>
             <span class="comp-item__meta">${formatVnd(c.fuelCostVnd)} • ${vndFormatter.format(c.costPerKmVnd)} đ/km (${c.litersNeeded} lít)</span>
@@ -448,6 +454,13 @@ function runCalculation() {
       data.input.passengers > 1
         ? `${formatVnd(data.result.costPerPersonVnd)} (${data.input.passengers} người)`
         : formatVnd(data.result.totalCostVnd);
+
+    if (els.mobileLiveTotalValue) {
+      els.mobileLiveTotalValue.textContent = formatVnd(data.result.totalCostVnd);
+    }
+    if (els.mobileLiveMetaValue) {
+      els.mobileLiveMetaValue.textContent = `${data.result.litersNeeded} lít • ${vndFormatter.format(data.result.totalCostPerKmVnd)} đ/km ↓`;
+    }
 
     renderComparisons(data.comparisons, data.result.totalDistanceKm);
   } catch (err) {
@@ -693,6 +706,9 @@ function bindEvents() {
   els.zoneBtn2.addEventListener('click', () => setZone(2));
   els.refreshBtn.addEventListener('click', () => fetchPrices(true));
   els.jumpPricesBtn?.addEventListener('click', () => setActiveTab('prices'));
+  els.mobileLiveSummaryBtn?.addEventListener('click', () => {
+    els.resultPanel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
 
   document.querySelectorAll('[data-tab-target]').forEach((btn) => {
     btn.addEventListener('click', () => setActiveTab(btn.dataset.tabTarget));

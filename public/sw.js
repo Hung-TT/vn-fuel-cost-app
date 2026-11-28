@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'xang-viet-v2';
+const CACHE_VERSION = 'xang-viet-v3';
 const SHELL_ASSETS = [
   './',
   './index.html',

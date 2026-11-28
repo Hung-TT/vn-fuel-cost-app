@@ -128,6 +128,14 @@ export const VEHICLE_PRESETS = [
     note: 'Động cơ dầu Diesel tiết kiệm đường dài'
   },
   {
+    id: 'xe-du-lich-16',
+    name: 'Xe du lịch 16 chỗ (Ford Transit, Hyundai Solati)',
+    type: 'van',
+    defaultFuelId: 'do-005s',
+    consumptionLPer100Km: 9.5,
+    note: 'Xe chở khách 16 chỗ chạy dầu Diesel'
+  },
+  {
     id: 'xe-tai-nhe',
     name: 'Xe tải nhẹ / Van giao hàng',
     type: 'truck',

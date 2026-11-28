@@ -23,7 +23,10 @@ describe('calculateTripCost', () => {
     assert.equal(out.result.fuelCostVnd, 114300);
     assert.equal(out.result.fuelCostPerKmVnd, 1143);
     assert.equal(out.result.totalCostVnd, 114300);
-    assert.ok(out.comparisons.length >= 6);
+    assert.ok(out.comparisons.length >= 9);
+    const transit16 = out.comparisons.find((c) => c.vehicleId === 'xe-du-lich-16');
+    assert.ok(transit16);
+    assert.equal(transit16.consumptionLPer100Km, 9.5);
   });
 
   it('calculates km/liter mode with round-trip, toll fees, and passenger split', () => {
