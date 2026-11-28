@@ -540,6 +540,67 @@ button:focus-visible {
   background: #eff6ff;
 }
 
+/* Route Finder */
+.route-finder {
+  margin-bottom: 0.95rem;
+  padding: 0.85rem;
+  border-radius: 12px;
+  border: 1px solid #dbeafe;
+  background: #f8fbff;
+  min-width: 0;
+}
+
+.route-finder__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+
+.route-finder__swap {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0.65rem;
+  font-size: 1rem;
+}
+
+.route-finder__btn {
+  min-height: 44px;
+  padding: 0.52rem 0.95rem;
+}
+
+.route-info {
+  margin-top: 0.65rem;
+  padding: 0.55rem 0.72rem;
+  border-radius: 9px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  font-size: 0.82rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+}
+
+.route-info.is-error {
+  background: var(--danger-soft);
+  border-color: #fecaca;
+  color: var(--danger);
+}
+
+.route-info__link {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.route-info__link:hover {
+  text-decoration: underline;
+}
+
 .calc-form {
   display: flex;
   flex-direction: column;
@@ -1196,6 +1257,34 @@ button:focus-visible {
 
   .form-row--2 {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .route-finder {
+    padding: 0.75rem;
+  }
+
+  .route-finder__grid {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+  }
+
+  .route-finder__grid .field:nth-of-type(1) {
+    grid-column: 1;
+  }
+
+  .route-finder__swap {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
+  }
+
+  .route-finder__grid .field:nth-of-type(2) {
+    grid-column: 1 / -1;
+  }
+
+  .route-finder__btn {
+    grid-column: 1 / -1;
+    width: 100%;
   }
 
   .preset-chips {

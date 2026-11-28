@@ -5,6 +5,8 @@ import {
   VEHICLE_PRESETS
 } from './shared/vietnam-metadata.js';
 import { calculateTripCost } from './shared/calculator.js';
+import { VIETNAM_LOCATIONS } from './shared/vietnam-locations.js';
+import { calculateRouteDistance, formatDurationVi } from './shared/route-service.js';
 
 const STORAGE_KEYS = {
   trips: 'xangviet.trips.v1',
@@ -46,6 +48,12 @@ const els = {
   warningBanner: document.getElementById('warningBanner'),
   priceTableBody: document.getElementById('priceTableBody'),
   routePresets: document.getElementById('routePresets'),
+  originInput: document.getElementById('originInput'),
+  destinationInput: document.getElementById('destinationInput'),
+  swapRouteBtn: document.getElementById('swapRouteBtn'),
+  calcRouteBtn: document.getElementById('calcRouteBtn'),
+  vnLocationList: document.getElementById('vnLocationList'),
+  routeResultInfo: document.getElementById('routeResultInfo'),
   vehicleSelect: document.getElementById('vehicleSelect'),
   distanceInput: document.getElementById('distanceInput'),
   roundTripInput: document.getElementById('roundTripInput'),
@@ -288,6 +296,12 @@ function renderMetadata() {
     )
     .join('');
 
+  if (els.vnLocationList) {
+    els.vnLocationList.innerHTML = VIETNAM_LOCATIONS
+      .map((loc) => `<option value="${escapeHtml(loc.name)}"></option>`)
+      .join('');
+  }
+
   els.routePresets.querySelectorAll('.chip').forEach((btn) => {
     btn.addEventListener('click', () => {
       const route = state.metadata.routes.find((r) => r.id === btn.dataset.routeId);
@@ -295,6 +309,14 @@ function renderMetadata() {
       els.distanceInput.value = route.distanceKm;
       els.roundTripInput.checked = Boolean(route.roundTrip);
       els.tripLabelInput.value = route.label;
+      const parts = route.label.replace(/\s*\([^)]*\)\s*$/, '').split(/\s*[–-]\s*/);
+      if (parts.length === 2 && els.originInput && els.destinationInput) {
+        els.originInput.value = parts[0].trim();
+        els.destinationInput.value = parts[1].trim();
+      }
+      if (els.routeResultInfo) {
+        els.routeResultInfo.classList.add('hidden');
+      }
       runCalculation();
     });
   });
@@ -694,6 +716,54 @@ function registerServiceWorker() {
   }
 }
 
+async function handleRouteLookup() {
+  const originText = els.originInput?.value.trim() || '';
+  const destText = els.destinationInput?.value.trim() || '';
+
+  if (!originText || !destText) {
+    if (els.routeResultInfo) {
+      els.routeResultInfo.classList.remove('hidden');
+      els.routeResultInfo.classList.add('is-error');
+      els.routeResultInfo.textContent = 'Vui lòng nhập cả điểm xuất phát và điểm đến.';
+    }
+    return;
+  }
+
+  els.calcRouteBtn.disabled = true;
+  els.calcRouteBtn.textContent = 'Đang tìm...';
+
+  try {
+    const route = await calculateRouteDistance(originText, destText);
+    els.distanceInput.value = route.distanceKm;
+    const cleanOrigin = route.origin.name.replace(/\s*\([^)]*\)$/, '');
+    const cleanDest = route.destination.name.replace(/\s*\([^)]*\)$/, '');
+    els.tripLabelInput.value = `${cleanOrigin} – ${cleanDest}`;
+
+    runCalculation();
+    savePreferences();
+
+    if (els.routeResultInfo) {
+      const mapsUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(`${route.origin.lat},${route.origin.lng}`)}&destination=${encodeURIComponent(`${route.destination.lat},${route.destination.lng}`)}&travelmode=driving`;
+      els.routeResultInfo.classList.remove('hidden', 'is-error');
+      els.routeResultInfo.innerHTML = `
+        <span>📍 <strong>${escapeHtml(cleanOrigin)} → ${escapeHtml(cleanDest)}</strong>: <strong>${route.distanceKm} km</strong> • ~${escapeHtml(formatDurationVi(route.durationMinutes))} <small>(${escapeHtml(route.sourceLabel)})</small></span>
+        <a class="route-info__link" href="${mapsUrl}" target="_blank" rel="noopener noreferrer">Xem bản đồ ↗</a>
+      `;
+    }
+
+    showToast(`Đã tính ${route.distanceKm} km từ ${cleanOrigin} đến ${cleanDest}`);
+  } catch (err) {
+    if (els.routeResultInfo) {
+      els.routeResultInfo.classList.remove('hidden');
+      els.routeResultInfo.classList.add('is-error');
+      els.routeResultInfo.textContent = err.message || 'Không thể xác định quãng đường.';
+    }
+  } finally {
+    els.calcRouteBtn.disabled = false;
+    els.calcRouteBtn.textContent = 'Tính km';
+  }
+}
+
 function bindEvents() {
   els.provinceSelect.addEventListener('change', () => {
     const province = state.metadata.provinces.find((p) => p.code === els.provinceSelect.value);
@@ -759,6 +829,24 @@ function bindEvents() {
 
   els.saveTripBtn.addEventListener('click', saveCurrentTrip);
   els.shareResultBtn.addEventListener('click', shareCurrentResult);
+
+  els.calcRouteBtn?.addEventListener('click', handleRouteLookup);
+  els.swapRouteBtn?.addEventListener('click', () => {
+    const tmp = els.originInput.value;
+    els.originInput.value = els.destinationInput.value;
+    els.destinationInput.value = tmp;
+    if (els.originInput.value.trim() && els.destinationInput.value.trim()) {
+      handleRouteLookup();
+    }
+  });
+  [els.originInput, els.destinationInput].forEach((inputEl) => {
+    inputEl?.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        handleRouteLookup();
+      }
+    });
+  });
 }
 
 async function detectRuntimeAndMetadata() {

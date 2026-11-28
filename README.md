@@ -11,6 +11,7 @@
    - Tự động đồng bộ bảng giá Petrolimex (`giaxanghomnay.com` + nguồn phụ `webgia.com`) qua Node.js backend hoặc GitHub Actions định kỳ (`public/prices.json`).
    - Tra cứu tự động theo **63 tỉnh/thành phố** Việt Nam (tự nhận diện Vùng 1 hoặc Vùng 2).
 2. **Tính chi phí xăng dầu theo km**:
+   - Hỗ trợ **nhập điểm xuất phát – điểm đến** để tự động tính số km đường bộ (OSRM/OpenStreetMap, kèm ước tính ngoại tuyến cho 63 tỉnh thành & địa danh Việt Nam) và tiền xăng/dầu ngay lập tức.
    - Hỗ trợ cả **L/100km** và **km/lít**, 9 cấu hình xe phổ biến tại Việt Nam (bao gồm xe máy, ô tô, bán tải, xe du lịch 16 chỗ Ford Transit/Solati) hoặc tự nhập.
    - Hỗ trợ **khứ hồi (×2)**, ghi đè đơn giá địa phương, phí cầu đường, chia bình quân theo số người và **chia sẻ kết quả nhanh**.
 3. **Tối ưu Desktop & Điện thoại (PWA)**:

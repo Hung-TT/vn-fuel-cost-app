@@ -1,10 +1,12 @@
-const CACHE_VERSION = 'xang-viet-v4';
+const CACHE_VERSION = 'xang-viet-v5';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './shared/vietnam-metadata.js',
+  './shared/vietnam-locations.js',
+  './shared/route-service.js',
   './shared/calculator.js',
   './manifest.webmanifest',
   './icons/icon.svg',

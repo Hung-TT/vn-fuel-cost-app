@@ -155,5 +155,8 @@ describe('HTTP API integration', () => {
 
     const calcModuleRes = await invoke(handler, 'GET', '/shared/calculator.js');
     assert.equal(calcModuleRes.status, 200);
+
+    const routeModuleRes = await invoke(handler, 'GET', '/shared/route-service.js');
+    assert.equal(routeModuleRes.status, 200);
   });
 });
