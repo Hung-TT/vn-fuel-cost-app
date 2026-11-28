@@ -7,7 +7,8 @@ import {
   formatDurationVi,
   haversineDistanceKm,
   normalizeVnText,
-  resolveLocation
+  resolveLocation,
+  routeLeavesVietnamCorridor
 } from '../../public/shared/route-service.js';
 
 describe('normalizeVnText & findBuiltInLocation', () => {
@@ -83,5 +84,55 @@ describe('calculateRouteDistance', () => {
       () => calculateRouteDistance('Hà Nội', 'hn', { fetchImpl: null }),
       /trùng nhau/
     );
+  });
+
+  it('reroutes inside Vietnam when direct OSRM path crosses Laos/Cambodia', async () => {
+    const laosCoords = [
+      [105.85, 21.03],
+      [105.17, 17.47], // Laos
+      [106.07, 13.62], // Cambodia
+      [106.7, 10.78]
+    ];
+    const domesticCoords = [
+      [105.85, 21.03],
+      [107.59, 16.46],
+      [108.0, 13.98],
+      [106.7, 10.78]
+    ];
+    assert.equal(routeLeavesVietnamCorridor(laosCoords), true);
+    assert.equal(routeLeavesVietnamCorridor(domesticCoords), false);
+
+    const mockFetch = async (url) => {
+      if (url.includes('107.5909,16.4637')) {
+        return {
+          ok: true,
+          json: async () => ({
+            code: 'Ok',
+            routes: [{ distance: 1617300, duration: 77400, geometry: { coordinates: domesticCoords } }]
+          })
+        };
+      }
+      if (url.includes('108.2022,16.0544')) {
+        return {
+          ok: true,
+          json: async () => ({
+            code: 'Ok',
+            routes: [{ distance: 1697200, duration: 78480, geometry: { coordinates: domesticCoords } }]
+          })
+        };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          code: 'Ok',
+          routes: [{ distance: 1494600, duration: 68100, geometry: { coordinates: laosCoords } }]
+        })
+      };
+    };
+
+    const route = await calculateRouteDistance('Hà Nội', 'TP. Hồ Chí Minh', { fetchImpl: mockFetch });
+    assert.equal(route.distanceKm, 1617.3);
+    assert.equal(route.source, 'osrm');
+    assert.match(route.sourceLabel, /nội địa/);
   });
 });

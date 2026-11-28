@@ -1,8 +1,26 @@
 import { VIETNAM_LOCATIONS } from './vietnam-locations.js';
 
 const EARTH_RADIUS_KM = 6371;
-const OFFLINE_ROAD_FACTOR = 1.25;
+const SHORT_OFFLINE_ROAD_FACTOR = 1.25;
+const LONG_OFFLINE_ROAD_FACTOR = 1.4;
 const AVG_OFFLINE_SPEED_KMH = 55;
+
+const DOMESTIC_CORRIDORS = [
+  {
+    name: 'Đường Hồ Chí Minh / Tây Nguyên',
+    waypoints: [
+      { lat: 16.4637, lng: 107.5909 }, // Huế
+      { lat: 13.9833, lng: 108.0 } // Pleiku
+    ]
+  },
+  {
+    name: 'Quốc lộ 1A / Cao tốc ven biển',
+    waypoints: [
+      { lat: 16.0544, lng: 108.2022 }, // Đà Nẵng
+      { lat: 12.2388, lng: 109.1967 } // Nha Trang
+    ]
+  }
+];
 
 /**
  * Strips Vietnamese diacritics and punctuation for accent-insensitive location matching.
@@ -71,11 +89,28 @@ export function haversineDistanceKm(a, b) {
 }
 
 /**
+ * Checks whether an OSRM route geometry exits Vietnam's western border into Laos or Cambodia.
+ */
+export function routeLeavesVietnamCorridor(coordinates) {
+  if (!Array.isArray(coordinates) || coordinates.length === 0) return false;
+  for (const point of coordinates) {
+    if (!Array.isArray(point) || point.length < 2) continue;
+    const [lng, lat] = point;
+    if (lat >= 16.0 && lat <= 18.4 && lng < 105.85) return true;
+    if (lat >= 14.5 && lat < 16.0 && lng < 107.25) return true;
+    if (lat >= 12.1 && lat < 14.5 && lng < 107.25) return true;
+    if (lat >= 11.6 && lat < 12.1 && lng < 106.45) return true;
+  }
+  return false;
+}
+
+/**
  * Estimates Vietnam road distance and travel duration from straight-line coordinates.
  */
 export function estimateOfflineRoadRoute(origin, destination) {
   const straightKm = haversineDistanceKm(origin, destination);
-  const distanceKm = Math.max(1, Number((straightKm * OFFLINE_ROAD_FACTOR).toFixed(1)));
+  const factor = straightKm >= 700 ? LONG_OFFLINE_ROAD_FACTOR : SHORT_OFFLINE_ROAD_FACTOR;
+  const distanceKm = Math.max(1, Number((straightKm * factor).toFixed(1)));
   const durationMinutes = Math.max(5, Math.round((distanceKm / AVG_OFFLINE_SPEED_KMH) * 60));
   return {
     origin,
@@ -157,9 +192,34 @@ export async function resolveLocation(query, { fetchImpl = globalThis.fetch, tim
   throw new Error(`Không tìm thấy địa điểm "${cleaned}". Hãy thử nhập tên tỉnh/thành hoặc địa danh cụ thể hơn.`);
 }
 
+async function queryOsrmPoints(points, fetchImpl, timeoutMs) {
+  const coordPath = points.map((p) => `${p.lng},${p.lat}`).join(';');
+  const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordPath}?overview=simplified&geometries=geojson`;
+  const data = await fetchJsonWithTimeout(osrmUrl, fetchImpl, timeoutMs);
+  const route = data?.code === 'Ok' ? data.routes?.[0] : null;
+  if (!route || !Number.isFinite(route.distance) || route.distance <= 0) {
+    return null;
+  }
+  return {
+    distanceKm: Math.max(0.5, Number((route.distance / 1000).toFixed(1))),
+    durationMinutes: Math.max(1, Math.round((Number(route.duration) || 0) / 60)),
+    coordinates: route.geometry?.coordinates || []
+  };
+}
+
+function buildDomesticWaypointList(origin, destination, corridorWaypoints) {
+  const minLat = Math.min(origin.lat, destination.lat) + 0.4;
+  const maxLat = Math.max(origin.lat, destination.lat) - 0.4;
+  const filtered = corridorWaypoints.filter((wp) => wp.lat > minLat && wp.lat < maxLat);
+  if (origin.lat < destination.lat) {
+    return [...filtered].reverse();
+  }
+  return filtered;
+}
+
 /**
  * Resolves origin & destination and computes driving distance (OSRM real road distance
- * with automatic offline Haversine road-factor fallback).
+ * constrained to domestic Vietnam corridors when needed, with offline Haversine fallback).
  */
 export async function calculateRouteDistance(
   originText,
@@ -183,19 +243,47 @@ export async function calculateRouteDistance(
   }
 
   if (typeof fetchImpl === 'function') {
-    const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${destination.lng},${destination.lat}?overview=false`;
     try {
-      const data = await fetchJsonWithTimeout(osrmUrl, fetchImpl, timeoutMs);
-      const route = data?.code === 'Ok' ? data.routes?.[0] : null;
-      if (route && Number.isFinite(route.distance) && route.distance > 0) {
-        return {
-          origin,
-          destination,
-          distanceKm: Math.max(0.5, Number((route.distance / 1000).toFixed(1))),
-          durationMinutes: Math.max(1, Math.round((Number(route.duration) || 0) / 60)),
-          source: 'osrm',
-          sourceLabel: 'Đường bộ thực tế (OSRM)'
-        };
+      const direct = await queryOsrmPoints([origin, destination], fetchImpl, timeoutMs);
+      if (direct) {
+        if (!routeLeavesVietnamCorridor(direct.coordinates)) {
+          return {
+            origin,
+            destination,
+            distanceKm: direct.distanceKm,
+            durationMinutes: direct.durationMinutes,
+            source: 'osrm',
+            sourceLabel: 'Đường bộ thực tế (OSRM)'
+          };
+        }
+
+        // Direct OSRM path crossed Laos/Cambodia; re-route strictly inside Vietnam.
+        const candidates = [];
+        for (const corridor of DOMESTIC_CORRIDORS) {
+          const midpoints = buildDomesticWaypointList(origin, destination, corridor.waypoints);
+          if (midpoints.length === 0) continue;
+          try {
+            const domestic = await queryOsrmPoints([origin, ...midpoints, destination], fetchImpl, timeoutMs);
+            if (domestic && !routeLeavesVietnamCorridor(domestic.coordinates)) {
+              candidates.push(domestic);
+            }
+          } catch {
+            // Ignore failed single corridor attempt and check remaining corridor.
+          }
+        }
+
+        if (candidates.length > 0) {
+          candidates.sort((a, b) => a.distanceKm - b.distanceKm);
+          const best = candidates[0];
+          return {
+            origin,
+            destination,
+            distanceKm: best.distanceKm,
+            durationMinutes: best.durationMinutes,
+            source: 'osrm',
+            sourceLabel: 'Đường bộ nội địa VN (OSRM)'
+          };
+        }
       }
     } catch {
       // Fall back cleanly to offline road estimate.
